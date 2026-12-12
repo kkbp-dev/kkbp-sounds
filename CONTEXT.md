@@ -32,6 +32,10 @@ _Avoid_: voice id, chara
 What the install calls a Character: a personality's name (Sexy) or a story character's (Lina Roberts), in English when the install has HF Patch's translations. Shown and used in folder names as `c00 (Sexy)`.
 _Avoid_: label, title, display name
 
+**Music Name**:
+What the install calls a music Clip, from CharaStudio's BGM lists: `bgm_00` is Title Screen. KK only. Used in the file name as `bgm_00 (Title Screen)` and as the title tag.
+_Avoid_: track title, song name
+
 **Format**:
 The audio format a run writes: Ogg Vorbis, Opus, MP3, AAC, FLAC or WAV.
 _Avoid_: codec, container, output type

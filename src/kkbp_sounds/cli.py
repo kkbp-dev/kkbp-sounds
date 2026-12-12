@@ -106,7 +106,9 @@ def _extract(install, args) -> int:
         print(f"error: {tools.ffmpeg} can't encode {fmt.label} (no {fmt.codec} encoder)", file=sys.stderr)
         return 2
     from pathlib import Path
-    job = Job(install.game, Path(args.output).expanduser(), fmt, args.quality, tools, loop=args.loop)
+    from .names import music_names
+    job = Job(install.game, Path(args.output).expanduser(), fmt, args.quality, tools, loop=args.loop,
+              music=music_names(install))
     signal.signal(signal.SIGINT, lambda *_: job.cancel.set())
 
     last = [0.0]

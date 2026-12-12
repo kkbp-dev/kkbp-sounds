@@ -1,6 +1,7 @@
-"""Names for the Characters, read from the user's own install: each personality's name from the game's
-sample-voice lists, each story character's name from their character card, and the English for
-both from the HF Patch translations (BepInEx/Translation/en) when the install has them. Without
+"""Names for the Characters and the music, read from the user's own install: each personality's name
+from the game's sample-voice lists, each story character's name from their character card, each
+music track's from CharaStudio's BGM lists, and the English for all of them from the HF Patch
+translations (BepInEx/Translation/en) when the install has them. Without
 them the names stay in Japanese, as the game has them. A Character the game names nowhere keeps its
 bare id.
 
@@ -15,11 +16,13 @@ import zipfile
 from pathlib import Path
 
 from .games import Install
-from .unity import BundleError, read_text_assets
+from .unity import BundleError, read_list_rows, read_text_assets
 
 PERSONALITY_LISTS = Path("abdata", "list", "characustom")
 FIXED_CHARACTERS = Path("abdata", "action", "fixchara")
 SAMPLE_VOICE = "cha_sample_voice"
+STUDIO_INFO = Path("abdata", "studio", "info")
+BGM_LIST = "BGM_"
 
 
 def character_names(install: Install) -> dict[str, str]:
@@ -37,6 +40,28 @@ def character_names(install: Install) -> dict[str, str]:
     for cid, (last, first) in people.items():
         out[cid] = " ".join(tl.name(part) or part for part in (last, first) if part)
     return out
+
+
+def music_names(install: Install) -> dict[str, str]:
+    """Music clip name (bgm_00, AozoraAdventure...) -> its name, in English where the translations
+    have it. Only for a Game whose BGM lists name its tracks (Game.named_music)."""
+    if not install.game.named_music:
+        return {}
+    found = {}
+    folder = install.root / STUDIO_INFO
+    for bundle in sorted(folder.glob("*.unity3d")) if folder.is_dir() else ():
+        try:
+            rows = read_list_rows(bundle, BGM_LIST)
+        except BundleError:
+            continue
+        for row in rows:
+            # number, name, bundle path, clip name; the header row's number isn't a number
+            if len(row) >= 4 and row[0].lstrip("-").isdigit() and row[1] and row[3]:
+                found[row[3]] = row[1]
+    if not found:
+        return {}
+    tl = Translations(install.root)
+    return {clip: tl.music_name(name) or name for clip, name in found.items()}
 
 
 # --- the game's own data -------------------------------------------------------------------------
@@ -108,6 +133,7 @@ class Translations:
     def __init__(self, root: Path):
         self.personalities: dict[str, str] = {}
         self.names: dict[str, str] = {}
+        self.music: dict[str, str] = {}
         en = _translation_folder(root)
         if en is None:
             return
@@ -115,6 +141,8 @@ class Translations:
             low = path.lower()
             if SAMPLE_VOICE in low and low.endswith("translation.txt"):
                 _parse(read(), self.personalities)
+            elif "/studio/info/" in low and "/bgm_" in low and low.endswith("translation.txt"):
+                _parse(read(), self.music)
             elif "/names" in low or low.startswith("names"):
                 _parse(read(), self.names)
 
@@ -123,6 +151,9 @@ class Translations:
 
     def name(self, japanese: str) -> str | None:
         return self.names.get(japanese)
+
+    def music_name(self, japanese: str) -> str | None:
+        return self.music.get(japanese)
 
 
 def _translation_folder(root: Path) -> Path | None:

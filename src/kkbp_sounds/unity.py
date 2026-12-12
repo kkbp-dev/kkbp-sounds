@@ -58,6 +58,29 @@ def read_text_assets(bundle: Path, prefix: str = "") -> dict[str, bytes]:
     return out
 
 
+def read_list_rows(bundle: Path, prefix: str) -> list[list[str]]:
+    """The rows of a bundle's list MonoBehaviours (the games' ExcelData: a `list` of rows, each a
+    `list` of strings) whose names start with `prefix`, header rows included."""
+    try:
+        env = UnityPy.load(str(bundle))
+    except Exception as e:
+        raise BundleError(f"can't open {bundle.name}: {e}") from e
+    rows = []
+    for obj in env.objects:
+        if obj.type.name != "MonoBehaviour":
+            continue
+        try:
+            if not (obj.peek_name() or "").startswith(prefix):
+                continue
+            tree = obj.read_typetree()
+        except Exception:   # a MonoBehaviour UnityPy can't read is not one of these lists
+            continue
+        for row in tree.get("list", []):
+            if isinstance(row, dict) and isinstance(row.get("list"), list):
+                rows.append([str(v) for v in row["list"]])
+    return rows
+
+
 def _audio_data(clip, obj) -> bytes:
     res = getattr(clip, "m_Resource", None)
     if res is not None and res.m_Size:

@@ -4,6 +4,7 @@ names, and (with the installs) the names KK and KKS give."""
 from __future__ import annotations
 
 import struct
+import subprocess
 import zipfile
 from pathlib import PurePosixPath
 
@@ -11,6 +12,10 @@ import pytest
 from conftest import installed, make_tree
 
 from kkbp_sounds import names
+from kkbp_sounds.convert import Job, unique_names
+from kkbp_sounds.formats import FORMATS
+from kkbp_sounds.run import run
+from kkbp_sounds.unity import Clip
 from kkbp_sounds.games import detect
 from kkbp_sounds.plan import character_folder, make_plan
 
@@ -60,6 +65,7 @@ def test_translations_read_only_their_entries(tmp_path):
         z.writestr("abdata/list/characustom/00/cha_sample_voice_00/translation.txt",
                    "//comment\nセクシー系お姉さま=Sexy\nr:regex=ignored\n")
         z.writestr("abdata/list/other/translation.txt", "セクシー系お姉さま=Wrong\n")
+        z.writestr("abdata/studio/info/00/bgm_00/translation.txt", "タイトル=Title Screen\n")
     (en / "Text").mkdir()
     with zipfile.ZipFile(en / "Text" / "text.zip", "w") as z:
         z.writestr("Localizations/Names/Heroines.txt", "柊=Hiiragi\nこのみ = Konomi\n")
@@ -67,6 +73,7 @@ def test_translations_read_only_their_entries(tmp_path):
     tl = names.Translations(tmp_path)
     assert tl.personality("セクシー系お姉さま") == "Sexy"
     assert tl.name("柊") == "Hiiragi" and tl.name("このみ") == "Konomi"
+    assert tl.music_name("タイトル") == "Title Screen" and tl.personality("タイトル") is None
     (tmp_path / "bare").mkdir()
     assert names.Translations(tmp_path / "bare").name("柊") is None
 
@@ -96,3 +103,33 @@ def test_names_from_an_install(game_id, cid, english):
         assert found[cid]     # the game's own Japanese name
     plan = make_plan(install, {"voice"}, names=found)
     assert {f.character for f in plan.folders} <= set(found) | {None}, "every voice Character is named"
+
+
+def test_music_titles_name_files():
+    clips = [Clip("bgm_00", b"", 2, 1, 0), Clip("bgm_28", b"", 2, 1, 0), Clip("bgm_01", b"", 2, 1, 0)]
+    titles = {"bgm_00": "Title Screen", "bgm_01": "Date (Cheerful)/Night?"}
+    assert [n for _, n in unique_names(clips, titles)] == \
+        ["bgm_00 (Title Screen)", "bgm_28", "bgm_01 (Date (Cheerful)_Night_)"]
+
+
+def test_kk_music_names_and_files(tools, tmp_path):
+    install = installed("KK")
+    if install is None:
+        pytest.skip("no KK install")
+    music = names.music_names(install)
+    english = bool(names.Translations(install.root).music)
+    assert music["bgm_00"] == ("Title Screen" if english else "タイトル")
+    assert len(music) >= 30 and "bgm_28" not in music
+    job = Job(install.game, tmp_path, FORMATS["ogg"], "small", tools, music=music)
+    assert run(make_plan(install, {"songs"}), job, jobs=2).failures == []
+    files = sorted(p.name for p in (tmp_path / "KK" / "songs").iterdir())
+    expected = [f"{clip} ({music[clip]}).ogg" for clip in ("AozoraAdventure", "RunningDreamer")]
+    assert files == expected
+    # Ogg keeps its tags on the audio stream, so read the stream's
+    meta = subprocess.run([str(tools.ffmpeg), "-v", "error", "-i", str(tmp_path / "KK" / "songs" / expected[1]),
+                           "-map_metadata", "0:s:0", "-f", "ffmetadata", "-"],
+                          capture_output=True, text=True, check=True).stdout
+    assert f"title={music['RunningDreamer']}" in meta.splitlines()
+    for other in ("KKS", "SVS"):
+        if installed(other):
+            assert names.music_names(installed(other)) == {}

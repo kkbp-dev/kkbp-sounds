@@ -22,6 +22,7 @@ from .plan import Folder
 from .tools import NO_WINDOW, Tools
 from .unity import BundleError, Clip, read_clips
 
+MUSIC = ("bgm", "songs")   # the Categories whose clips the music names apply to
 DECODE_BATCH = 64     # files per vgmstream-cli call: keeps the command line short on Windows
 ENCODE_BATCH = 24     # outputs per ffmpeg call
 PART = ".part"
@@ -43,6 +44,7 @@ class Job:
     quality: str
     tools: Tools
     loop: bool = False      # False: one pass through each clip, ignoring the game's loop points
+    music: dict[str, str] = field(default_factory=dict)   # music clip name -> its name (names.py)
     cancel: threading.Event = field(default_factory=threading.Event)
 
     @property
@@ -66,13 +68,17 @@ def safe_name(name: str) -> str:
     return out
 
 
-def unique_names(clips: list[Clip]) -> list[tuple[Clip, str]]:
-    """Each clip with its file name (without extension), the game's later bundles already applied.
-    Names that differ only by case get a suffix, since Windows and macOS can't hold both."""
+def unique_names(clips: list[Clip], titles: dict[str, str] | None = None) -> list[tuple[Clip, str]]:
+    """Each clip with its file name (without extension), the game's later bundles already applied:
+    `bgm_00 (Title Screen)` for a clip `titles` names, the clip name otherwise. Names that differ
+    only by case get a suffix, since Windows and macOS can't hold both."""
     seen: dict[str, int] = {}
     out = []
     for clip in clips:
         name = safe_name(clip.name)
+        title = (titles or {}).get(clip.name)
+        if title:
+            name = f"{name} ({safe_name(title)})"
         key = name.casefold()
         if key in seen:
             seen[key] += 1
@@ -102,8 +108,9 @@ def convert_folder(folder: Folder, job: Job) -> FolderResult:
     clips, errors = merged_clips(folder.bundles)
     result.failed += [f"(bundle) {e}" for e in errors]
     out_dir = job.game_root.joinpath(*folder.out.parts)
+    titles = job.music if folder.category in MUSIC else {}
     todo = []
-    for clip, name in unique_names(clips):
+    for clip, name in unique_names(clips, titles):
         dst = out_dir / f"{name}.{job.format.ext}"
         if dst.exists():
             result.skipped += 1
@@ -121,7 +128,7 @@ def convert_folder(folder: Folder, job: Job) -> FolderResult:
             wavs = _decode(batch, work, job, result)
             for enc_start in range(0, len(wavs), ENCODE_BATCH):
                 _check(job)
-                _encode(wavs[enc_start:enc_start + ENCODE_BATCH], album, job, result)
+                _encode(wavs[enc_start:enc_start + ENCODE_BATCH], album, titles, job, result)
             for wav, _, _ in wavs:
                 wav.unlink(missing_ok=True)
     return result
@@ -153,8 +160,9 @@ def _decode(batch: list[tuple[Clip, Path]], work: Path, job: Job,
     return out
 
 
-def _encode(batch: list[tuple[Path, Clip, Path]], album: str, job: Job, result: FolderResult) -> None:
-    if _run_ffmpeg(batch, album, job) == 0:
+def _encode(batch: list[tuple[Path, Clip, Path]], album: str, titles: dict[str, str], job: Job,
+            result: FolderResult) -> None:
+    if _run_ffmpeg(batch, album, titles, job) == 0:
         done = [(wav, clip, dst) for wav, clip, dst in batch if _finish(dst)]
         result.written += len(done)
         failed = [b for b in batch if b not in done]
@@ -162,21 +170,21 @@ def _encode(batch: list[tuple[Path, Clip, Path]], album: str, job: Job, result: 
         failed = batch
     if len(batch) > 1 and failed:
         for item in failed:          # find which ones fail, one at a time
-            _encode([item], album, job, result)
+            _encode([item], album, titles, job, result)
         return
     for wav, clip, dst in failed:
         _part(dst).unlink(missing_ok=True)
         result.failed.append(f"{clip.name}: can't encode to {job.format.label}")
 
 
-def _run_ffmpeg(batch, album: str, job: Job) -> int:
+def _run_ffmpeg(batch, album: str, titles: dict[str, str], job: Job) -> int:
     cmd = [str(job.tools.ffmpeg), "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
     for wav, _, _ in batch:
         cmd += ["-i", str(wav)]
     encode = job.format.encode_args(job.quality)
     for i, (_, clip, dst) in enumerate(batch):
         cmd += ["-map", f"{i}:a"] + encode + [
-            "-metadata", f"title={clip.name}", "-metadata", f"album={album}",
+            "-metadata", f"title={titles.get(clip.name) or clip.name}", "-metadata", f"album={album}",
             "-f", job.format.muxer, str(_part(dst))]
     return subprocess.run(cmd, capture_output=True, **NO_WINDOW).returncode
 

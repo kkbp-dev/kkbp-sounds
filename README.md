@@ -21,17 +21,17 @@ Download the zip for your platform from the releases page and unzip it anywhere.
 In the window, pick your game folder (the one that holds `abdata`) and an output folder, choose a format and what to extract, and press **Extract**. Files go to `<output>/<KK|KKS|SVS>/`, in the game's own folders and under the game's own clip names:
 
 ```
-KK/bgm/bgm_00.ogg
+KK/bgm/bgm_00 (Title Screen).ogg
 KK/system/se_07_button_A.ogg
 KK/se/map/env/…
-KK/songs/RunningDreamer.ogg
+KK/songs/RunningDreamer (Running Dreamer).ogg
 KK/voice/c00 (Sexy)/adv/com_ev_00_418.ogg
 KK/voice/c-1 (Lina Roberts)/adv/teach_-1_077.ogg
 ```
 
-Voice lines go in a folder per character, named after the personality or, for the story's own characters, the person. The names come from your install: in English when it has HF Patch's translations, in Japanese otherwise. SVS's voice folders keep their bare ids (`c000`…) for now.
+KK's music is named after CharaStudio's name for each track (30 of its 38); KKS's and SVS's music keeps its clip names, since neither game names its tracks. Voice lines go in a folder per character, named after the personality or, for the story's own characters, the person. The names come from your install: in English when it has HF Patch's translations, in Japanese otherwise. SVS's voice folders keep their bare ids (`c000`…) for now.
 
-Each file's title tag is the clip name, and its album tag is the game and the category. Music plays once through, without the game's looping; tick *Keep the game's loop points* to have it loop twice and fade out instead. A run that stops, or is stopped, picks up where it left off: a file that exists is finished and is skipped. Each run adds to `kkbp-sounds.log` in the output folder.
+Each file's title tag is the track's name where it has one and the clip name otherwise, and its album tag is the game and the category. Music plays once through, without the game's looping; tick *Keep the game's loop points* to have it loop twice and fade out instead. A run that stops, or is stopped, picks up where it left off: a file that exists is finished and is skipped. Each run adds to `kkbp-sounds.log` in the output folder.
 
 Everything at once takes a while: all of KK is about 192,000 files from 11 GB of game data, which took 16 minutes on an 8-thread Linux desktop and came to 9.4 GB as standard-quality Ogg Vorbis. Extracting only some characters' voices is much quicker.
 

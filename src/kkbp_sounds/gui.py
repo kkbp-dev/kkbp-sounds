@@ -19,7 +19,7 @@ from .convert import Job
 from .formats import DEFAULT_FORMAT, DEFAULT_QUALITY, FORMATS, QUALITIES
 from .games import CATEGORIES, NotAnInstall, detect
 from .memory import human_size
-from .names import character_names
+from .names import character_names, music_names
 from .plan import VOICE, Plan, character_folder, make_plan
 from .run import Progress, Summary, default_jobs, run
 from .tools import ToolMissing, Tools, locate, missing_encoders
@@ -327,7 +327,7 @@ class Window(QMainWindow):
         self._save()
         fmt = FORMATS[self.format_combo.currentData()]
         job = Job(self.install.game, out, fmt, self.quality_combo.currentData(), self.tools,
-                  loop=self.loop_box.isChecked())
+                  loop=self.loop_box.isChecked(), music=music_names(self.install))
         self.log.appendPlainText(f"{self.install.game.title}: {len(plan.folders)} folders → {job.game_root} "
                                  f"as {fmt.label}")
         self.thread = QThread(self)
