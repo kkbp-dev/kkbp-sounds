@@ -8,6 +8,10 @@ Turn the sounds of your own KK, KKS or SVS install into ordinary audio files:
 
 It runs on Windows, Mac and Linux, as a small window or from the command line. It reads the game's files directly, so the game never has to start, and it ships no game content: every file it writes comes from your own install. It is a sister project of [KKBP](https://github.com/kkbp-dev/kkbp).
 
+![The kkbp-sounds window, set to extract KK's background music and five personalities' voice lines as Ogg Vorbis](docs/window.png)
+
+*The window, ready to extract KK's background music and the voice lines of five personalities.*
+
 **Status:** v0.1 is tested on Linux with KK, KKS and SVS. The Windows and macOS builds are made the same way and checked by CI, but haven't been tried by hand yet.
 
 ## Using it
