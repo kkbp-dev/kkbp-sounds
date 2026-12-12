@@ -1,0 +1,53 @@
+"""Reads the AudioClips of one game bundle with UnityPy. The only module that imports UnityPy.
+
+Each clip's audio is the FMOD sound bank (FSB5) the game stores, untouched: in a `.resource` file
+beside the bundle (KK) or inside the bundle itself (KKS, SVS).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import UnityPy
+from UnityPy.helpers.ResourceReader import get_resource_data
+
+
+@dataclass(frozen=True)
+class Clip:
+    name: str
+    data: bytes          # an FSB5 sound bank
+    channels: int
+    frequency: int
+    length: float        # seconds, as the game records it
+
+
+class BundleError(RuntimeError):
+    pass
+
+
+def read_clips(bundle: Path) -> list[Clip]:
+    try:
+        env = UnityPy.load(str(bundle))
+    except Exception as e:  # UnityPy raises many kinds; any of them means the bundle can't be read
+        raise BundleError(f"can't open {bundle.name}: {e}") from e
+    clips = []
+    for obj in env.objects:
+        if obj.type.name != "AudioClip":
+            continue
+        clip = obj.read()
+        data = _audio_data(clip, obj)
+        if data:
+            clips.append(Clip(clip.m_Name, data, clip.m_Channels or 0, clip.m_Frequency or 0, clip.m_Length or 0.0))
+    return clips
+
+
+def _audio_data(clip, obj) -> bytes:
+    res = getattr(clip, "m_Resource", None)
+    if res is not None and res.m_Size:
+        try:
+            return bytes(get_resource_data(res.m_Source, obj.assets_file, res.m_Offset, res.m_Size))
+        except Exception as e:
+            raise BundleError(f"{clip.m_Name}: can't read its audio from {res.m_Source}: {e}") from e
+    data = getattr(clip, "m_AudioData", None)
+    return bytes(data) if data else b""
