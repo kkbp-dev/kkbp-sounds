@@ -59,6 +59,9 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" dist/*.zip --draft --title "kkbp-sounds $GITHUB_REF_NAME" --notes "Draft: fill in before publishing." --repo "$GITHUB_REPOSITORY"
+      - run: >-
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --draft
+          --title "kkbp-sounds $GITHUB_REF_NAME" --notes "Draft: fill in before publishing."
+          --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
