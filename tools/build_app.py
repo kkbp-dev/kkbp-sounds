@@ -51,6 +51,8 @@ def main() -> None:
     import json   # -V prints its formats as JSON and exits with 1, so the exit code says nothing
     assert "fsb" in json.loads(vgm.stdout)["extensions"]["vgm"], vgm.stdout + vgm.stderr
     print("shipped tools: ffmpeg has every encoder, vgmstream-cli reads .fsb")
+    if plat.startswith("linux"):   # Qt's X11 window needs it, and minimal systems lack it
+        assert list(folder.rglob("libxcb-cursor.so*")), "libxcb-cursor isn't bundled: install libxcb-cursor0 first"
 
     if plat.startswith("macos"):
         top = dist / "kkbp-sounds.app"
