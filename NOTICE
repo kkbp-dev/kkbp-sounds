@@ -1,0 +1,39 @@
+kkbp-sounds
+
+kkbp-sounds is licensed under the MIT License (LICENSE). It is a sister project of KKBP; the credits
+below are for the work it adapts, depends on or ships.
+
+KKBP and kkbp-maps
+  https://github.com/kkbp-dev/kkbp
+  Copyright (c) 2026 KKBP developers. MIT License.
+  The patterns kkbp-sounds follows: Game ids and detection, no game content in the repository, and
+  the memory counters in src/kkbp_sounds/memory.py, adapted from kkbp-maps.
+
+UnityPy
+  https://github.com/K0lb3/UnityPy
+  MIT License. Reads the games' bundles. Shipped inside the release builds, with the packages it
+  loads.
+
+Qt for Python (PySide6)
+  https://www.qt.io/qt-for-python
+  LGPL-3.0 (https://www.gnu.org/licenses/lgpl-3.0.html). The window. Shipped inside the release
+  builds as separate shared libraries that can be replaced; its source is at
+  https://code.qt.io/cgit/pyside/pyside-setup.git and https://download.qt.io/official_releases/.
+
+vgmstream (r2168)
+  https://github.com/vgmstream/vgmstream
+  ISC-style license; its text ships as bin/licenses/vgmstream-COPYING.txt. vgmstream-cli decodes the
+  games' FMOD audio. Its release builds ship unchanged in bin/; the Windows build carries its own
+  FFmpeg, libvorbis, mpg123, CELT and Speex libraries.
+
+FFmpeg (6.1.1 static builds from https://github.com/eugeneware/ffmpeg-static, release b6.1.1)
+  https://ffmpeg.org
+  These builds are licensed under the GPL version 3 because of the libraries they include; the text
+  ships as bin/licenses/ffmpeg-LICENSE.txt. ffmpeg encodes the audio. It ships unchanged as a
+  separate program in bin/, which the app runs; kkbp-sounds does not link to it. Its source is at
+  https://ffmpeg.org/releases/ (the version each binary prints with `ffmpeg -version`), and the
+  build scripts are linked from the ffmpeg-static release. You can use your own ffmpeg instead, with
+  the --ffmpeg option or "Use another ffmpeg…" in the window.
+
+kkbp-sounds ships no game content. Every file it writes is made by its user from their own game
+install.

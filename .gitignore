@@ -1,0 +1,27 @@
+# Game content never enters the repository: no installs, bundles or extracted audio.
+/games/
+*.unity3d
+*.resource
+*.fsb
+*.ogg
+*.opus
+*.mp3
+*.m4a
+*.flac
+*.wav
+
+# Developer tools, throwaway output and builds.
+/.tools/
+/.work/
+/build/
+/dist/
+
+# Python and tooling state.
+__pycache__/
+*.pyc
+.pytest_cache/
+/.venv/
+
+.DS_Store
+._*
+/.claude/
