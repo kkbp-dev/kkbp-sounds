@@ -45,10 +45,18 @@ class Game:
     title: str
     data_folder: str         # the player's <Name>_Data folder, which marks an install
     sources: tuple[Source, ...] = field(default=_COMMON)
+    # Whether names.py can name the Characters from the game's sample-voice lists and character
+    # cards (KK and KKS; SVS keeps them in another form, not read yet).
+    named_characters: bool = False
+    # Names for voice Characters the game names nowhere (see names.py), by Character id.
+    voice_labels: dict[str, str] = field(default_factory=dict, hash=False, compare=False)
 
 
-KK = Game("KK", "Koikatsu", "Koikatu_Data")
-KKS = Game("KKS", "Koikatsu Sunshine", "KoikatsuSunshine_Data")
+# c-100 holds the voices of the story's unnamed side characters (clips such as op_sub_00_0006).
+_SIDE = {"c-100": "Side characters"}
+
+KK = Game("KK", "Koikatsu", "Koikatu_Data", named_characters=True, voice_labels=_SIDE)
+KKS = Game("KKS", "Koikatsu Sunshine", "KoikatsuSunshine_Data", named_characters=True, voice_labels=_SIDE)
 SVS = Game("SVS", "Summer Vacation Scramble", "SamabakeScramble_Data",
            _COMMON + (Source("env", "se", "env"),))
 

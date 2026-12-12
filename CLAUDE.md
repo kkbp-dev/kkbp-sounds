@@ -9,7 +9,7 @@ Status: v0.1.0, tested on Linux with KK, KKS and SVS. The Windows and macOS buil
 ## How it works
 
 1. `games.py` detects the Game from its `<Name>_Data` folder and says which folders under `abdata/sound/data` hold which Category.
-2. `plan.py` makes the Plan from the file tree alone: the Folders to read, their output paths and sizes.
+2. `plan.py` makes the Plan from the file tree alone: the Folders to read, their output paths and sizes. `names.py` gives it each Character's name, so a voice Folder goes to `voice/c00 (Sexy)/…`: personalities from the game's `cha_sample_voice` lists (MessagePack), story characters from their cards in `action/fixchara`, both in English from HF Patch's translations (`BepInEx/Translation/en`) when the install has them, in Japanese otherwise. Characters the game names nowhere get a label from `games.py` (`c-100`, the side characters). SVS isn't named yet (`Game.named_characters`).
 3. `run.py` works on several Folders at once (threads; the work is in the Tools' processes) and reports progress. Before a Folder starts it waits while less than 1.5 GB of memory is free, unless nothing else is running.
 4. `convert.py` does one Folder: reads its bundles with `unity.py` (later bundles replace earlier Clips of the same name), writes each Clip's FSB5 bank to a work folder, decodes them with vgmstream-cli many at a time, encodes with ffmpeg many at a time (one process, several inputs and outputs), and renames each part file when it is complete. A file that exists is finished, so a run resumes by skipping it.
 5. `cli.py` and `gui.py` are the two front ends over the same Plan and run.
@@ -27,7 +27,8 @@ KK keeps each Clip's audio in a `.resource` file beside its bundle; KKS and SVS 
 
 - **No game content in the repository:** no bundles, clips or extracted audio, not even in tests. Tests that need game data read the developer's installs and skip without them.
 - **Files only:** the app never starts or talks to a game.
-- **Layers:** only `unity.py` imports UnityPy, and only `gui.py` imports PySide6. `games.py`, `plan.py`, `formats.py`, `memory.py` and `tools.py` import only the standard library.
+- **Names come from the install:** no table of personality or character names in the code; a name the install doesn't give stays the bare id.
+- **Layers:** only `unity.py` imports UnityPy (`names.py` reads bundles through it), and only `gui.py` imports PySide6. `games.py`, `plan.py`, `formats.py`, `memory.py` and `tools.py` import only the standard library.
 - **Three platforms:** Windows x64, macOS arm64 and Linux x64. Use `pathlib`, never hard-coded separators or shell-only tooling. Child processes get `tools.NO_WINDOW`, so Windows shows no console for each one. Command lines stay short (the batches in `convert.py` use short names in a work folder) because Windows limits their length.
 - **Game differences** are data in `games.py`, not checks of the Game's id elsewhere.
 - **The Tools are pinned** in `tools/fetch_tools.py`, by URL and sha256. Raising a pin: change both, run the fetch for every platform, check the licenses in `bin/licenses/` and update NOTICE. The shipped ffmpeg must have every encoder in `tools.NEEDED_ENCODERS`; `tools/build_app.py` checks it.

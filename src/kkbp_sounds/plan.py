@@ -64,9 +64,10 @@ def bundle_sort_key(path: Path):
 
 
 def make_plan(install: Install, categories: set[str] | None = None,
-              characters: set[str] | None = None) -> Plan:
+              characters: set[str] | None = None, names: dict[str, str] | None = None) -> Plan:
     """The Folders to read. `categories` limits the Categories (all if None); `characters` limits the
-    voice Folders to those Characters (all if None)."""
+    voice Folders to those Characters by id (all if None). `names` (from names.py) names each
+    Character's output folder, such as `c00 (Sexy)`; without it the folder is the bare id."""
     unknown = (categories or set()) - set(CATEGORIES)
     if unknown:
         raise ValueError(f"unknown categories: {', '.join(sorted(unknown))}")
@@ -89,9 +90,17 @@ def make_plan(install: Install, categories: set[str] | None = None,
                 if characters is not None and character not in characters:
                     continue
             bundles = tuple(sorted(by_dir[folder], key=bundle_sort_key))
+            if character and names and names.get(character):
+                rel = PurePosixPath(character_folder(character, names), *rel.parts[1:])
             out = PurePosixPath(src.category, src.prefix, rel) if src.prefix else PurePosixPath(src.category, rel)
             plan.folders.append(Folder(folder, bundles, src.category, out, _size(bundles), character))
     return plan
+
+
+def character_folder(cid: str, names: dict[str, str]) -> str:
+    """A Character's output folder: `c00 (Sexy)`, safe on every platform, or the bare id."""
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", names.get(cid, "")).strip(" .")
+    return f"{cid} ({name})" if name else cid
 
 
 def _size(bundles: tuple[Path, ...]) -> int:

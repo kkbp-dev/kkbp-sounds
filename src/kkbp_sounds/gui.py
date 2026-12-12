@@ -19,7 +19,8 @@ from .convert import Job
 from .formats import DEFAULT_FORMAT, DEFAULT_QUALITY, FORMATS, QUALITIES
 from .games import CATEGORIES, NotAnInstall, detect
 from .memory import human_size
-from .plan import VOICE, Plan, make_plan
+from .names import character_names
+from .plan import VOICE, Plan, character_folder, make_plan
 from .run import Progress, Summary, default_jobs, run
 from .tools import ToolMissing, Tools, locate, missing_encoders
 
@@ -239,7 +240,7 @@ class Window(QMainWindow):
 
     def _game_changed(self) -> None:
         text = self.game_edit.text().strip()
-        self.install, self.plan_all = None, None
+        self.install, self.plan_all, self.names = None, None, {}
         self.char_list.blockSignals(True)
         self.char_list.clear()
         self.char_list.blockSignals(False)
@@ -248,7 +249,8 @@ class Window(QMainWindow):
         else:
             try:
                 self.install = detect(text)
-                self.plan_all = make_plan(self.install)
+                self.names = character_names(self.install)
+                self.plan_all = make_plan(self.install, names=self.names)
             except NotAnInstall as e:
                 self.game_status.setText(f"<span style='color:#c0392b'>{e}</span>")
             else:
@@ -256,7 +258,8 @@ class Window(QMainWindow):
                 self.game_status.setText(f"{g.title} ({g.id}): {human_size(self.plan_all.size)} of sound data")
                 self.char_list.blockSignals(True)
                 for c in self.plan_all.characters():
-                    item = QListWidgetItem(c)
+                    item = QListWidgetItem(character_folder(c, self.names))
+                    item.setData(Qt.UserRole, c)
                     item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
                     item.setCheckState(Qt.Checked)
                     self.char_list.addItem(item)
@@ -283,13 +286,13 @@ class Window(QMainWindow):
         return {c for c, b in self.cat_boxes.items() if b.isChecked() and b.isEnabled()}
 
     def selected_characters(self) -> set[str]:
-        return {self.char_list.item(i).text() for i in range(self.char_list.count())
+        return {self.char_list.item(i).data(Qt.UserRole) for i in range(self.char_list.count())
                 if self.char_list.item(i).checkState() == Qt.Checked}
 
     def current_plan(self) -> Plan | None:
         if not self.install:
             return None
-        return make_plan(self.install, self.selected_categories(), self.selected_characters())
+        return make_plan(self.install, self.selected_categories(), self.selected_characters(), self.names)
 
     def _selection_changed(self, *_) -> None:
         self.char_list.setEnabled(self.cat_boxes[VOICE].isChecked())

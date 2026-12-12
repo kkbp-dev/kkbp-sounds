@@ -12,7 +12,7 @@ from . import __version__
 from .formats import DEFAULT_FORMAT, DEFAULT_QUALITY, FORMATS, QUALITIES
 from .games import CATEGORIES, NotAnInstall, detect
 from .memory import human_size
-from .plan import make_plan
+from .plan import character_folder, make_plan
 from .tools import ToolMissing, locate, missing_encoders
 
 
@@ -39,7 +39,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help=f"quality of a lossy format (default {DEFAULT_QUALITY})")
     ex.add_argument("-c", "--categories", metavar="LIST",
                     help=f"comma-separated, from {', '.join(CATEGORIES)} (default all)")
-    ex.add_argument("--characters", metavar="LIST", help="voice lines of these characters only, such as c00,c01")
+    ex.add_argument("--characters", metavar="LIST", help="voice lines of these characters only, by id, such as "
+                    "c00,c01 (`list` shows each id with its name)")
     ex.add_argument("--loop", action="store_true", help="keep the game's loop points (two loops and a fade) "
                     "instead of one pass")
     ex.add_argument("-j", "--jobs", type=int, help="folders to work on at once (default: CPU cores - 1, up to 8)")
@@ -73,7 +74,11 @@ def _list(install) -> int:
             print(f"  {cat:7} {label}: {len(folders)} folders, {human_size(size)}")
     chars = plan.characters()
     if chars:
-        print(f"  characters with voice lines: {', '.join(chars)}")
+        from .names import character_names
+        names = character_names(install)
+        print("  characters with voice lines:")
+        for c in chars:
+            print(f"    {character_folder(c, names)}")
     return 0
 
 
@@ -81,8 +86,9 @@ def _extract(install, args) -> int:
     from .convert import Job
     from .run import run
 
+    from .names import character_names
     try:
-        plan = make_plan(install, _split(args.categories), _split(args.characters))
+        plan = make_plan(install, _split(args.categories), _split(args.characters), character_names(install))
     except ValueError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

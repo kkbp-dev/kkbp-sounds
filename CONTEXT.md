@@ -25,8 +25,12 @@ One game folder of bundles, such as `pcm/c00/adv`, read as one: a later bundle i
 _Avoid_: directory, bundle group, batch
 
 **Character**:
-The first folder under a Game's voice data, such as `c00`, `c-1` or SVS's `titlecall`. The voice lines can be limited to some Characters.
-_Avoid_: personality, voice id, chara
+The first folder under a Game's voice data, such as `c00`, `c-1` or SVS's `titlecall`: a personality (`c00` and up), one of the story's own characters (`c-1` and down), or a group such as the side characters (`c-100`). The voice lines can be limited to some Characters.
+_Avoid_: voice id, chara
+
+**Character Name**:
+What the install calls a Character: a personality's name (Sexy) or a story character's (Lina Roberts), in English when the install has HF Patch's translations. Shown and used in folder names as `c00 (Sexy)`.
+_Avoid_: label, title, display name
 
 **Format**:
 The audio format a run writes: Ogg Vorbis, Opus, MP3, AAC, FLAC or WAV.

@@ -42,6 +42,22 @@ def read_clips(bundle: Path) -> list[Clip]:
     return clips
 
 
+def read_text_assets(bundle: Path, prefix: str = "") -> dict[str, bytes]:
+    """The raw bytes of a bundle's TextAssets whose names start with `prefix`, by name."""
+    try:
+        env = UnityPy.load(str(bundle))
+    except Exception as e:
+        raise BundleError(f"can't open {bundle.name}: {e}") from e
+    out = {}
+    for obj in env.objects:
+        if obj.type.name != "TextAsset" or not obj.peek_name().startswith(prefix):
+            continue
+        script = obj.read().m_Script
+        # UnityPy gives text as str with the original bytes kept as surrogates.
+        out[obj.peek_name()] = script.encode("utf-8", "surrogateescape") if isinstance(script, str) else bytes(script)
+    return out
+
+
 def _audio_data(clip, obj) -> bytes:
     res = getattr(clip, "m_Resource", None)
     if res is not None and res.m_Size:
