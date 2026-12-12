@@ -121,7 +121,8 @@ def build(plat: str, out: Path, work: Path) -> Path:
         args += ["--enable-pthreads", "--extra-ldflags=-static"]
     elif windows:
         args += ["--enable-w32threads", "--target-os=mingw32", "--arch=x86_64",
-                 f"--cross-prefix={MINGW}-", "--extra-ldflags=-static"]
+                 f"--cross-prefix={MINGW}-", "--extra-ldflags=-static",
+                 "--pkg-config=pkg-config"]   # not {MINGW}-pkg-config; PKG_CONFIG_LIBDIR keeps it to ours
     else:
         args += ["--enable-pthreads", "--arch=arm64", f"--extra-cflags=-mmacosx-version-min={MACOS_TARGET}",
                  f"--extra-ldflags=-mmacosx-version-min={MACOS_TARGET}"]
