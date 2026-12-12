@@ -311,6 +311,22 @@ class Window(QMainWindow):
         ok = (not running and plan is not None and bool(plan.folders) and bool(self.out_edit.text().strip())
               and can_encode)
         self.start_btn.setEnabled(ok)
+        if not running:   # a run's progress and its summary own the line meanwhile
+            self.status.setText(self._what_next(plan, can_encode))
+
+    def _what_next(self, plan: Plan | None, can_encode: bool) -> str:
+        """The status line before a run: what is still missing, or that Extract is ready."""
+        if plan is None:
+            return "Pick your game folder to start."
+        if not plan.folders:
+            return "Pick something to extract."
+        if not self.out_edit.text().strip():
+            return "Pick an output folder."
+        if self.tools is None:
+            return "The tools weren't found; see Tools."
+        if not can_encode:
+            return "This ffmpeg can't make this format; see Tools."
+        return "Ready: press Extract."
 
     # --- running ---------------------------------------------------------------------------------
 
