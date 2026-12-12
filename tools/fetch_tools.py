@@ -12,7 +12,6 @@ Downloads are kept in `.tools/dl` and reused. Imports only the standard library.
 from __future__ import annotations
 
 import argparse
-import gzip
 import hashlib
 import platform
 import shutil
@@ -26,23 +25,21 @@ REPO = Path(__file__).resolve().parents[1]
 CACHE = REPO / ".tools" / "dl"
 
 VGMSTREAM = "https://github.com/vgmstream/vgmstream/releases/download/r2168/"
-FFMPEG = "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/"
+# The LGPL ffmpeg this project builds (tools/build_ffmpeg.py, the ffmpeg workflow).
+FFMPEG = "https://github.com/kkbp-dev/kkbp-sounds/releases/download/tools-ffmpeg-9.1/"
 
-# platform -> (vgmstream zip, its sha256, ffmpeg gz, its sha256, ffmpeg license gz, its sha256);
+# platform -> (vgmstream zip, its sha256, ffmpeg zip, its sha256);
 # no zip means vgmstream-cli is built from source (tools/build_vgmstream.py)
 PINS = {
     "linux-x64": (
         "vgmstream-linux.zip", "2dfdfddda68e0e36e62f20dc050a4e45f4bc3318c7efeadf8a063df646d57c84",
-        "ffmpeg-linux-x64.gz", "bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa",
-        "linux-x64.LICENSE.gz", "e6f01cb10f21032b80e78a1b0bd13d6c387d6f18eed9a37f99ea35d7e3f7bb7a"),
+        "ffmpeg-linux-x64.zip", "40b1055df98df06c42a9af81cb4103872362aae4264e246d3c5d5ad54e8c66f3"),
     "windows-x64": (
         "vgmstream-win64.zip", "692d45070852a35c1fa42726aa3c9de528e44eec925d37d99b1074256b99a229",
-        "ffmpeg-win32-x64.gz", "8883a3dffbd0a16cf4ef95206ea05283f78908dbfb118f73c83f4951dcc06d77",
-        "win32-x64.LICENSE.gz", "d751d40ef8ba97bf46964ae203bf88e7c0027b5459946ac758403c1bb032523f"),
+        "ffmpeg-windows-x64.zip", "ffec10330288aa691a50da6d500a12fc53b2da26d358f895fd393e46cf77bb93"),
     "macos-arm64": (
         None, None,
-        "ffmpeg-darwin-arm64.gz", "8923876afa8db5585022d7860ec7e589af192f441c56793971276d450ed3bbfa",
-        "darwin-arm64.LICENSE.gz", "5995e6d7b7fdb371505351fce50b9d6fd4d051f69d3468ed4dd4cbfc14a5b916"),
+        "ffmpeg-macos-arm64.zip", "20f0a2eefdf4ee8ab0a3744114698b5ba9f1b7ad6331da39bcceaeb79bd7ad33"),
 }
 
 # Files of the vgmstream zips that the app doesn't need.
@@ -84,7 +81,7 @@ def _sha256(path: Path) -> str:
 
 
 def install(plat: str, dest: Path) -> None:
-    vgm_zip, vgm_sha, ff_gz, ff_sha, lic_gz, lic_sha = PINS[plat]
+    vgm_zip, vgm_sha, ff_zip, ff_sha = PINS[plat]
     exe = ".exe" if plat.startswith("windows") else ""
     dest.mkdir(parents=True, exist_ok=True)
     licenses = dest / "licenses"
@@ -108,10 +105,12 @@ def install(plat: str, dest: Path) -> None:
                     "fcc26d35c4c4365e31f21734f846e4ee362ff0b57ba696085605a7b4768d8763")
         shutil.copyfile(lic, licenses / "vgmstream-COPYING.txt")
 
-    with gzip.open(fetch(FFMPEG + ff_gz, ff_sha)) as src, open(dest / f"ffmpeg{exe}", "wb") as out:
-        shutil.copyfileobj(src, out)
-    with gzip.open(fetch(FFMPEG + lic_gz, lic_sha)) as src, open(licenses / "ffmpeg-LICENSE.txt", "wb") as out:
-        shutil.copyfileobj(src, out)
+    with zipfile.ZipFile(fetch(FFMPEG + ff_zip, ff_sha)) as z:   # ffmpeg and licenses/*
+        for info in z.infolist():
+            if not info.is_dir():
+                target = dest.joinpath(*Path(info.filename).parts)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(z.read(info))
 
     if not exe:
         for name in ("ffmpeg", "vgmstream-cli"):

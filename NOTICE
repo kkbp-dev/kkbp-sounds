@@ -25,21 +25,38 @@ vgmstream (r2168)
   ISC-style license; its text ships as bin/licenses/vgmstream-COPYING.txt. vgmstream-cli decodes the
   games' FMOD audio. On Windows and Linux its release builds ship unchanged in bin/; the Windows
   build carries its own FFmpeg, libvorbis, mpg123, CELT and Speex libraries. On macOS it is built
-  from its r2168 source by tools/build_vgmstream.py, with only Vorbis, linked statically to:
+  from its r2168 source by tools/build_vgmstream.py, with only Vorbis, linked statically to libogg
+  and libvorbis (below).
 
-libogg 1.3.6 and libvorbis 1.3.7 (macOS build only)
+libogg 1.3.6 and libvorbis 1.3.7
   https://xiph.org
   BSD 3-clause licenses; their texts ship as bin/licenses/libogg-COPYING.txt and
-  bin/licenses/libvorbis-COPYING.txt. Built unchanged from the release tarballs on downloads.xiph.org.
+  bin/licenses/libvorbis-COPYING.txt. Built from the release tarballs on downloads.xiph.org and
+  linked statically into the shipped ffmpeg, and on macOS into vgmstream-cli.
 
-FFmpeg (6.1.1 static builds from https://github.com/eugeneware/ffmpeg-static, release b6.1.1)
+FFmpeg 9.1
   https://ffmpeg.org
-  These builds are licensed under the GPL version 3 because of the libraries they include; the text
-  ships as bin/licenses/ffmpeg-LICENSE.txt. ffmpeg encodes the audio. It ships unchanged as a
-  separate program in bin/, which the app runs; kkbp-sounds does not link to it. Its source is at
-  https://ffmpeg.org/releases/ (the version each binary prints with `ffmpeg -version`), and the
-  build scripts are linked from the ffmpeg-static release. You can use your own ffmpeg instead, with
-  the --ffmpeg option or "Use another ffmpeg…" in the window.
+  ffmpeg encodes the audio. It ships as a separate program in bin/, which the app runs; kkbp-sounds
+  does not link to it. This ffmpeg is built by this project with only what the app uses, and no GPL
+  or nonfree parts, so it is licensed under the GNU Lesser General Public License version 2.1 or
+  later; the text ships as bin/licenses/ffmpeg-LICENSE.txt, and bin/licenses/ffmpeg-BUILD.txt says
+  how it was configured. The build script is tools/build_ffmpeg.py in this repository; the release
+  https://github.com/kkbp-dev/kkbp-sounds/releases/tag/tools-ffmpeg-9.1 holds the built programs
+  and ffmpeg-sources.tar, the exact source archives of FFmpeg, libogg, libvorbis, Opus and LAME,
+  with the scripts that build them. You can use your own ffmpeg instead, with the --ffmpeg option or "Use
+  another ffmpeg…" in the window.
+
+Opus 1.6.1
+  https://opus-codec.org
+  BSD 3-clause license; its text ships as bin/licenses/opus-COPYING.txt. Linked statically into the
+  shipped ffmpeg, built from the release tarball on downloads.xiph.org.
+
+LAME 3.100
+  https://lame.sourceforge.io
+  GNU Lesser General Public License version 2 or later; its text ships as
+  bin/licenses/lame-COPYING.txt. Linked statically into the shipped ffmpeg, built from the release
+  tarball on SourceForge; its source is in ffmpeg-sources.tar above. To relink ffmpeg against
+  another LAME, build it with tools/build_ffmpeg.py from that source.
 
 kkbp-sounds ships no game content. Every file it writes is made by its user from their own game
 install.
