@@ -1,9 +1,11 @@
 """Shared fixtures. Game-backed tests use the developer's installs in ../games (or KKBP_SOUNDS_GAMES)
-and the tools in .tools/bin or on the PATH, and skip when either is missing."""
+and the tools in .tools/bin or on the PATH, and skip when either is missing. They read their output
+back with a full ffmpeg from the PATH (or KKBP_SOUNDS_READER), since the shipped one only encodes."""
 
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -40,6 +42,15 @@ def tools():
         return locate()
     except ToolMissing as e:
         pytest.skip(str(e))
+
+
+@pytest.fixture(scope="session")
+def reader() -> Path:
+    """An ffmpeg that decodes every Format; the shipped one has no decoders but WAV's."""
+    found = os.environ.get("KKBP_SOUNDS_READER") or shutil.which("ffmpeg")
+    if not found:
+        pytest.skip("no ffmpeg on the PATH to read the output back (or set KKBP_SOUNDS_READER)")
+    return Path(found)
 
 
 def make_tree(root: Path, data_folder: str, files: list[str]) -> Path:

@@ -20,7 +20,7 @@ def decoded_seconds(ffmpeg, path, rate=8000) -> float:
 
 
 @pytest.mark.parametrize("fmt", sorted(FORMATS))
-def test_system_sounds_in_every_format(install, tools, tmp_path, fmt):
+def test_system_sounds_in_every_format(install, tools, reader, tmp_path, fmt):
     plan = make_plan(install, {"system"})
     assert plan.folders
     job = Job(install.game, tmp_path, FORMATS[fmt], "standard", tools)
@@ -37,7 +37,7 @@ def test_system_sounds_in_every_format(install, tools, tmp_path, fmt):
             path = out_dir / f"{name}.{FORMATS[fmt].ext}"
             assert path.is_file(), path
             if clip.length > 0.2:
-                got = decoded_seconds(tools.ffmpeg, path)
+                got = decoded_seconds(reader, path)
                 assert got == pytest.approx(clip.length, abs=0.1), (path, got, clip.length)
     assert summary.written == expected
     assert not list(tmp_path.rglob("*.part"))

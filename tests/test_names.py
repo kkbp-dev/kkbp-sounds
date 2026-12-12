@@ -112,7 +112,7 @@ def test_music_titles_name_files():
         ["bgm_00 (Title Screen)", "bgm_28", "bgm_01 (Date (Cheerful)_Night_)"]
 
 
-def test_kk_music_names_and_files(tools, tmp_path):
+def test_kk_music_names_and_files(tools, reader, tmp_path):
     install = installed("KK")
     if install is None:
         pytest.skip("no KK install")
@@ -126,7 +126,7 @@ def test_kk_music_names_and_files(tools, tmp_path):
     expected = [f"{clip} ({music[clip]}).ogg" for clip in ("AozoraAdventure", "RunningDreamer")]
     assert files == expected
     # Ogg keeps its tags on the audio stream, so read the stream's
-    meta = subprocess.run([str(tools.ffmpeg), "-v", "error", "-i", str(tmp_path / "KK" / "songs" / expected[1]),
+    meta = subprocess.run([str(reader), "-v", "error", "-i", str(tmp_path / "KK" / "songs" / expected[1]),
                            "-map_metadata", "0:s:0", "-f", "ffmetadata", "-"],
                           capture_output=True, text=True, check=True).stdout
     assert f"title={music['RunningDreamer']}" in meta.splitlines()
