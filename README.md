@@ -6,7 +6,7 @@ Turn the sounds of your own KK, KKS or SVS install into ordinary audio files:
 - every character's voice lines, all of them or only the characters you pick;
 - as Ogg Vorbis, Opus, MP3, AAC (.m4a), FLAC or WAV, with a choice of quality for the lossy formats.
 
-It runs on Windows, macOS (Apple Silicon) and Linux, as a small window or from the command line. It reads the game's files directly, so the game never has to start, and it ships no game content: every file it writes comes from your own install. It is a sister project of [KKBP](https://github.com/kkbp-dev/kkbp).
+It runs on Windows, Mac and Linux, as a small window or from the command line. It reads the game's files directly, so the game never has to start, and it ships no game content: every file it writes comes from your own install. It is a sister project of [KKBP](https://github.com/kkbp-dev/kkbp).
 
 **Status:** v0.1 is tested on Linux with KK, KKS and SVS. The Windows and macOS builds are made the same way and checked by CI, but haven't been tried by hand yet.
 
@@ -16,7 +16,7 @@ Download the zip for your platform from the releases page and unzip it anywhere.
 
 - **Windows:** run `kkbp-sounds\kkbp-sounds.exe`. Windows may warn that the app is from an unknown publisher; choose *More info*, then *Run anyway*.
 - **macOS:** move `kkbp-sounds.app` to Applications. The app isn't signed, so the first time, right-click it and choose *Open*. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/kkbp-sounds.app` once in Terminal.
-- **Linux:** run `kkbp-sounds/kkbp-sounds`. Qt needs a few system libraries that most desktops have; on a minimal system, install `libxcb-cursor0` (Debian, Ubuntu) or `xcb-util-cursor` (Fedora, Arch).
+- **Linux:** run `kkbp-sounds/kkbp-sounds`.
 
 In the window, pick your game folder (the one that holds `abdata`) and an output folder, choose a format and what to extract, and press **Extract**. Files go to `<output>/<KK|KKS|SVS>/`, in the game's own folders and under the game's own clip names:
 
@@ -25,8 +25,11 @@ KK/bgm/bgm_00.ogg
 KK/system/se_07_button_A.ogg
 KK/se/map/env/…
 KK/songs/RunningDreamer.ogg
-KK/voice/c00/adv/com_ev_00_418.ogg
+KK/voice/c00 (Sexy)/adv/com_ev_00_418.ogg
+KK/voice/c-1 (Lina Roberts)/adv/teach_-1_077.ogg
 ```
+
+Voice lines go in a folder per character, named after the personality or, for the story's own characters, the person. The names come from your install: in English when it has HF Patch's translations, in Japanese otherwise. SVS's voice folders keep their bare ids (`c000`…) for now.
 
 Each file's title tag is the clip name, and its album tag is the game and the category. Music plays once through, without the game's looping; tick *Keep the game's loop points* to have it loop twice and fade out instead. A run that stops, or is stopped, picks up where it left off: a file that exists is finished and is skipped. Each run adds to `kkbp-sounds.log` in the output folder.
 
