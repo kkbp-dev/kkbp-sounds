@@ -30,7 +30,7 @@ KK/voice/c00/adv/com_ev_00_418.ogg
 
 Each file's title tag is the clip name, and its album tag is the game and the category. Music plays once through, without the game's looping; tick *Keep the game's loop points* to have it loop twice and fade out instead. A run that stops, or is stopped, picks up where it left off: a file that exists is finished and is skipped. Each run adds to `kkbp-sounds.log` in the output folder.
 
-Everything at once takes a while: all of KK's voice lines are over 11 GB of game data. Extracting only some characters' voices is much quicker.
+Everything at once takes a while: all of KK is about 192,000 files from 11 GB of game data, which took 16 minutes on an 8-thread Linux desktop and came to 9.4 GB as standard-quality Ogg Vorbis. Extracting only some characters' voices is much quicker.
 
 ### The command line
 
