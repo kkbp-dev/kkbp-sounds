@@ -1,0 +1,25 @@
+[project]
+name = "kkbp-sounds"
+dynamic = ["version"]
+description = "Extract the music, sound effects and voice lines of a KK, KKS or SVS install to common audio formats"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["UnityPy==1.25.4", "PySide6-Essentials==6.12.1"]
+
+[project.scripts]
+kkbp-sounds-cli = "kkbp_sounds.cli:main"
+
+[project.gui-scripts]
+kkbp-sounds = "kkbp_sounds.gui:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+version = { attr = "kkbp_sounds.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

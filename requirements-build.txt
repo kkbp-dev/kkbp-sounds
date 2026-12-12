@@ -1,0 +1,5 @@
+# What the app and its build need; tools/build_app.py runs in a Python with these.
+UnityPy==1.25.4
+PySide6-Essentials==6.12.1
+pyinstaller
+pytest
