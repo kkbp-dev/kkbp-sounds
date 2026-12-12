@@ -49,7 +49,11 @@ def main() -> None:
     assert not missing, f"the shipped ffmpeg lacks {missing}"
     vgm = subprocess.run([str(shipped.with_name(f"vgmstream-cli{exe}")), "-V"], capture_output=True, text=True)
     import json   # -V prints its formats as JSON and exits with 1, so the exit code says nothing
-    assert "fsb" in json.loads(vgm.stdout)["extensions"]["vgm"], vgm.stdout + vgm.stderr
+    try:
+        formats = json.loads(vgm.stdout)["extensions"]["vgm"]
+    except (ValueError, KeyError) as e:
+        raise SystemExit(f"the shipped vgmstream-cli doesn't run (exit {vgm.returncode}): {vgm.stderr.strip()}") from e
+    assert "fsb" in formats, "the shipped vgmstream-cli can't read .fsb"
     print("shipped tools: ffmpeg has every encoder, vgmstream-cli reads .fsb")
     if plat.startswith("linux"):   # Qt's X11 window needs it, and minimal systems lack it
         assert list(folder.rglob("libxcb-cursor.so*")), "libxcb-cursor isn't bundled: install libxcb-cursor0 first"

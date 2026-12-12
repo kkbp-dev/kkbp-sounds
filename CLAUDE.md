@@ -31,7 +31,7 @@ KK keeps each Clip's audio in a `.resource` file beside its bundle; KKS and SVS 
 - **Layers:** only `unity.py` imports UnityPy (`names.py` reads bundles through it), and only `gui.py` imports PySide6. `games.py`, `plan.py`, `formats.py`, `memory.py` and `tools.py` import only the standard library.
 - **Three platforms:** Windows x64, macOS arm64 and Linux x64. Use `pathlib`, never hard-coded separators or shell-only tooling. Child processes get `tools.NO_WINDOW`, so Windows shows no console for each one. Command lines stay short (the batches in `convert.py` use short names in a work folder) because Windows limits their length.
 - **Game differences** are data in `games.py`, not checks of the Game's id elsewhere.
-- **The Tools are pinned** in `tools/fetch_tools.py`, by URL and sha256. Raising a pin: change both, run the fetch for every platform, check the licenses in `bin/licenses/` and update NOTICE. The shipped ffmpeg must have every encoder in `tools.NEEDED_ENCODERS`; `tools/build_app.py` checks it.
+- **The Tools are pinned** in `tools/fetch_tools.py`, by URL and sha256. On macOS, vgmstream-cli is built from its pinned source with only Vorbis, linked statically (`tools/build_vgmstream.py`, needs CMake and Xcode), because vgmstream's own macOS release loads FFmpeg, libvorbis and mpg123 from Homebrew; the build fails if the binary loads anything but system libraries. Raising a pin: change both, run the fetch for every platform, check the licenses in `bin/licenses/` and update NOTICE. The shipped ffmpeg must have every encoder in `tools.NEEDED_ENCODERS`; `tools/build_app.py` checks it.
 - **No in-process FFmpeg:** PyAV's wheels lack libvorbis and include GPL-only libraries, which would put the app itself under the GPL. ffmpeg runs as a separate program, which a user can replace.
 
 ## Commands
@@ -45,7 +45,7 @@ KK keeps each Clip's audio in a `.resource` file beside its bundle; KKS and SVS 
 
 The dev venv needs the packages in `requirements-build.txt`. PyInstaller needs a Python built with a shared library: on this machine the system Python 3.14 (a venv in `.work/venv-build`) works, and KKBP's Python 3.13 doesn't. CI builds on Python 3.13 from `actions/setup-python`.
 
-CI (`.github/workflows/build.yml`) runs the host tests on every push and pull request. The three release builds run by hand (*Run workflow*) or for a `v*` tag, which also makes a draft release with the three zips.
+CI (`.github/workflows/build.yml`) runs the host tests on every push and pull request. The three release builds run by hand (*Run workflow*, which can build one platform only) or for a `v*` tag, which also makes a draft release with the three zips.
 
 ## The machine
 

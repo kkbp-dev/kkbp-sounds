@@ -1,5 +1,7 @@
 """Downloads the pinned vgmstream-cli and ffmpeg for one platform, checks their hashes and puts them,
-with their licenses, in a bin folder: `.tools/bin` for development (the default), or the folder a
+with their licenses, in a bin folder. On macOS vgmstream-cli is built from its pinned source instead
+(tools/build_vgmstream.py), since its own macOS release needs Homebrew libraries; that build runs only
+on a Mac. The result goes in: `.tools/bin` for development (the default), or the folder a
 release build ships.
 
     python3 tools/fetch_tools.py [--platform linux-x64|windows-x64|macos-arm64] [--dest DIR]
@@ -26,7 +28,8 @@ CACHE = REPO / ".tools" / "dl"
 VGMSTREAM = "https://github.com/vgmstream/vgmstream/releases/download/r2168/"
 FFMPEG = "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/"
 
-# platform -> (vgmstream zip, its sha256, ffmpeg gz, its sha256, ffmpeg license gz, its sha256)
+# platform -> (vgmstream zip, its sha256, ffmpeg gz, its sha256, ffmpeg license gz, its sha256);
+# no zip means vgmstream-cli is built from source (tools/build_vgmstream.py)
 PINS = {
     "linux-x64": (
         "vgmstream-linux.zip", "2dfdfddda68e0e36e62f20dc050a4e45f4bc3318c7efeadf8a063df646d57c84",
@@ -37,7 +40,7 @@ PINS = {
         "ffmpeg-win32-x64.gz", "8883a3dffbd0a16cf4ef95206ea05283f78908dbfb118f73c83f4951dcc06d77",
         "win32-x64.LICENSE.gz", "d751d40ef8ba97bf46964ae203bf88e7c0027b5459946ac758403c1bb032523f"),
     "macos-arm64": (
-        "vgmstream-mac.zip", "91fb9da354211acf41c3ea5626c003df1562900be90cb84ad3db278165b43dcb",
+        None, None,
         "ffmpeg-darwin-arm64.gz", "8923876afa8db5585022d7860ec7e589af192f441c56793971276d450ed3bbfa",
         "darwin-arm64.LICENSE.gz", "5995e6d7b7fdb371505351fce50b9d6fd4d051f69d3468ed4dd4cbfc14a5b916"),
 }
@@ -87,13 +90,19 @@ def install(plat: str, dest: Path) -> None:
     licenses = dest / "licenses"
     licenses.mkdir(exist_ok=True)
 
-    with zipfile.ZipFile(fetch(VGMSTREAM + vgm_zip, vgm_sha)) as z:
-        for info in z.infolist():
-            name = Path(info.filename).name
-            if info.is_dir() or name in SKIP:
-                continue
-            target = licenses / "vgmstream-COPYING.txt" if name == "COPYING" else dest / name
-            target.write_bytes(z.read(info))
+    if vgm_zip is None:
+        if sys.platform != "darwin":
+            raise SystemExit(f"{plat}: vgmstream-cli is built from source, which only works on that platform")
+        import build_vgmstream
+        build_vgmstream.build(dest, REPO / "build" / "vgmstream")
+    else:
+        with zipfile.ZipFile(fetch(VGMSTREAM + vgm_zip, vgm_sha)) as z:
+            for info in z.infolist():
+                name = Path(info.filename).name
+                if info.is_dir() or name in SKIP:
+                    continue
+                target = licenses / "vgmstream-COPYING.txt" if name == "COPYING" else dest / name
+                target.write_bytes(z.read(info))
     if not (licenses / "vgmstream-COPYING.txt").exists():   # the Linux and macOS zips carry none
         lic = fetch("https://raw.githubusercontent.com/vgmstream/vgmstream/r2168/COPYING",
                     "fcc26d35c4c4365e31f21734f846e4ee362ff0b57ba696085605a7b4768d8763")
